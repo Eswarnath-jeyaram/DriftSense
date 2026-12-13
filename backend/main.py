@@ -463,6 +463,95 @@ def lyzr_usage():
     return lyzr_agents.usage()
 
 
+# ---------------- self-serve scripted demo (SIMULATED data) ----------------
+_demo = {"running": False, "phase": "", "done": 0, "total": 0, "waiting": False}
+
+
+def _demo_set(**kw):
+    with _lock:
+        _demo.update(kw)
+
+
+def _run_demo(mid: str, delay: float):
+    rng = random.Random(42)
+    clock = [int(time.time())]
+    n = lambda x, sd: rng.gauss(x, sd)
+
+    def mk(**kw):
+        clock[0] += 10
+        d = dict(machine_id=mid, timestamp=clock[0], rms=n(0.30, 0.015), kurtosis=n(3.0, 0.1), crest_factor=n(3.2, 0.1),
+                 current_a=max(0.0, n(2.5, 0.07)), temp_c=n(40.0, 0.3), ae_error=abs(n(0.05, 0.005)), z_score=0.0,
+                 drift_rate=0.0, event_type="normal", alert_tier="green", power_cut=False, e_high=abs(n(0.05, 0.004)))
+        d.update(kw)
+        return SensorPacket(**d)
+
+    steps = ([("Normal running", mk) for _ in range(12)]
+             + [("Idle / lunch break", lambda: mk(current_a=max(0.0, n(0.1, 0.01)), rms=n(0.10, 0.01), temp_c=n(36.0, 0.3))) for _ in range(6)]
+             + [("Heavy-load surge (device amber, backend stays green)", lambda: mk(current_a=n(6.5, 0.15), rms=n(0.45, 0.02), temp_c=n(42.0, 0.3), ae_error=0.14, z_score=4.0, alert_tier="amber")) for _ in range(12)]
+             + [("Sensor remount spike (filtered)", lambda: mk(event_type="mount_event", rms=n(1.4, 0.1), kurtosis=6.0, alert_tier="amber")) for _ in range(2)]
+             + [("Power cut (filtered)", lambda: mk(event_type="power_cut", power_cut=True, current_a=0.0, rms=0.0, temp_c=38.0, alert_tier="amber")) for _ in range(2)])
+    def burst():
+        pk = [mk() for _ in range(8)]
+        rng.shuffle(pk)
+        return pk
+
+    steps += [("Offline burst (8 packets, shuffled, one POST)", burst)]
+    ramp_n = 18
+
+    def ramp(i):
+        p = i / (ramp_n - 1)
+        tier = "green" if p < 0.3 else ("amber" if p < 0.7 else "red")
+        return lambda: mk(rms=n(0.30 + 0.5 * p, 0.01), e_high=0.05 + 0.09 * p + abs(n(0, 0.002)), temp_c=40.0 + 20.0 * p + n(0, 0.1),
+                          drift_rate=0.01 + 0.07 * p, ae_error=0.05 + 0.4 * p, z_score=0.5 + 5.0 * p, event_type="wear_drift", alert_tier=tier)
+
+    steps += [("Slow wear-drift ramp", ramp(i)) for i in range(ramp_n)]
+    total = len(steps) + 10
+    try:
+        demo_seed(mid)
+        _demo_set(done=0, total=total, waiting=False)
+        for i, (phase, f) in enumerate(steps):
+            _demo_set(phase=phase, done=i + 1)
+            pk = f()
+            ingest_packets(pk if isinstance(pk, list) else [pk])
+            time.sleep(delay)
+        _demo_set(phase="Incident open: worker tap, owner YES, then close the ticket", waiting=True, done=len(steps))
+        t0 = time.time()
+        while time.time() - t0 < 300:                       # wait for the human loop to finish
+            with _lock:
+                if get_machine(mid)["active_incident"] is None:
+                    break
+            time.sleep(0.5)
+        _demo_set(waiting=False)
+        for i in range(10):
+            _demo_set(phase="Repaired, smoother machine (stays green)", done=len(steps) + i + 1)
+            ingest_packets([mk(rms=n(0.26, 0.01), drift_rate=-0.02, temp_c=n(40.0, 0.2))])
+            time.sleep(delay)
+        _demo_set(phase="Finished. Press Play again to rerun.", done=total)
+    except Exception as e:
+        _demo_set(phase="Demo error: %s" % str(e)[:120])
+    finally:
+        _demo_set(running=False, waiting=False)
+
+
+@app.post("/demo/play")
+def demo_play(machine_id: str = "loom_03", delay: float = 0.4):
+    """Plays the scripted SIMULATED scenario server-side so a visitor needs no local simulator."""
+    if not lyzr_agents.DRY_RUN:
+        raise HTTPException(status_code=409, detail="Scripted demo is disabled while Lyzr live mode is on (protects credits).")
+    with _lock:
+        if _demo["running"]:
+            raise HTTPException(status_code=409, detail="A demo is already running.")
+        _demo.update(running=True, phase="Starting", done=0, total=0, waiting=False)
+    threading.Thread(target=_run_demo, args=(machine_id, min(max(delay, 0.0), 3.0)), daemon=True).start()
+    return {"status": "started", "machine_id": machine_id}
+
+
+@app.get("/demo/state")
+def demo_state():
+    with _lock:
+        return dict(_demo)
+
+
 import os as _os
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles

@@ -155,6 +155,10 @@ li{margin:2px 0}
       <button id="reset">Reset machine</button>
       <button id="seed">Seed synthetic baseline</button>
     </div>
+    <div class="row">
+      <button id="play" style="font-weight:700">&#9654; Play scripted demo (simulated)</button>
+    </div>
+    <div class="muted" id="demoState" style="margin-top:6px"></div>
   </section>
 </main>
 <div class="foot">Urgency is decided by deterministic backend rules. LLM output is advisory text only. Agent 2 results are simulated.</div>
@@ -350,6 +354,14 @@ async function poll(){
         p.className = 'pill ' + (u.data.dry_run ? 'ok' : 'warn');
       }
     } catch(e){}
+    try {
+      const ds = await api('/demo/state');
+      if (ds.ok && ds.data){
+        const d = ds.data;
+        $('demoState').textContent = d.running ? ('Demo ' + d.done + '/' + d.total + ': ' + d.phase + (d.waiting ? '  <- your turn' : '')) : (d.phase || '');
+        $('play').disabled = !!d.running;
+      }
+    } catch(e){}
   } catch(e){
     setOnline(false);
   } finally { busy = false; }
@@ -375,6 +387,7 @@ $('close').onclick = () => act(
   'Ticket closed: weak label saved, baseline reset required');
 $('ackRebase').onclick = () => act(post('/device/ack_rebaseline?machine_id=' + encodeURIComponent(mid())), 'Baseline acknowledged');
 $('reset').onclick = () => act(post('/demo/reset?machine_id=' + encodeURIComponent(mid())), 'Machine reset');
+$('play').onclick = () => act(post('/demo/play?machine_id=' + encodeURIComponent(mid())), 'Demo started: watch the lights, then tap, approve YES, close ticket');
 $('seed').onclick = () => act(post('/demo/seed?machine_id=' + encodeURIComponent(mid())), 'Seeded synthetic healthy baseline');
 $('connect').onclick = () => { apiBase = $('api').value.trim().replace(/\/$/, ''); lsSet('ds_api', apiBase); poll(); };
 $('lang').onchange = () => { lsSet('ds_lang', $('lang').value); if (last) renderIncident(last); };
