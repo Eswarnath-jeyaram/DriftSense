@@ -261,8 +261,20 @@ def _parse_json(text):
     t = text.strip()
     a, b = t.find("{"), t.rfind("}")
     if a == -1 or b <= a:
-        raise ValueError("no JSON object in reply")
+        raise ValueError("no JSON object in reply: " + t[:100].replace("\n", " "))
     return json.loads(t[a:b + 1])
+
+
+def _extract_text(data):
+    """Documented shape is {"response": "<text>"}; tolerate a few other common keys."""
+    if isinstance(data, dict):
+        for k in ("response", "message", "output", "text", "result", "answer"):
+            if k in data and data[k] not in (None, ""):
+                return _extract_text(data[k])
+        raise ValueError("unrecognised Lyzr reply keys: " + ",".join(list(data)[:6]))
+    if isinstance(data, (dict, list)):
+        return json.dumps(data)
+    return str(data)
 
 
 def _call_lyzr(agent_id, session_id, message):
@@ -274,10 +286,31 @@ def _call_lyzr(agent_id, session_id, message):
     )
     r.raise_for_status()
     data = r.json()
-    resp = data.get("response", data) if isinstance(data, dict) else data
-    if isinstance(resp, (dict, list)):
-        return json.dumps(resp)
-    return str(resp)
+    if isinstance(data, list):
+        return json.dumps(data)
+    return _extract_text(data)
+
+
+def build_msg_a1(machine_id, incident):
+    return json.dumps({
+        "machine_id": machine_id,
+        "machine_type": _machine_type(machine_id),
+        "tier": incident.get("tier"),
+        "facts": _facts(incident),
+        "worker_tap": incident.get("worker_tap"),
+    })
+
+
+def build_msg_a2(machine_id, incident, slot_opts, parts):
+    return json.dumps({
+        "machine_id": machine_id,
+        "machine_type": _machine_type(machine_id),
+        "tier": incident.get("tier"),
+        "facts": _facts(incident),
+        "worker_tap": incident.get("worker_tap"),
+        "slot_options": slot_opts,
+        "part_options": parts,
+    })
 
 
 def run_agent1(machine_id, incident):
@@ -302,13 +335,7 @@ def run_agent1(machine_id, incident):
                 out["error"] = why
                 print(f"[LIVE->FALLBACK] Agent 1: {why}")
             return out
-        msg = json.dumps({
-            "machine_id": machine_id,
-            "machine_type": _machine_type(machine_id),
-            "tier": incident.get("tier"),
-            "facts": facts,
-            "worker_tap": incident.get("worker_tap"),
-        })
+        msg = build_msg_a1(machine_id, incident)
         _log_call("agent1", machine_id)
         try:
             text = _call_lyzr(AGENT1_ID, f"{AGENT1_ID}-{machine_id}-{incident.get('opened_at')}", msg)
@@ -345,15 +372,7 @@ def run_agent2(machine_id, incident, idle_windows):
                 out["error"] = why
                 print(f"[LIVE->FALLBACK] Agent 2: {why}")
             return out
-        msg = json.dumps({
-            "machine_id": machine_id,
-            "machine_type": mtype,
-            "tier": incident.get("tier"),
-            "facts": _facts(incident),
-            "worker_tap": incident.get("worker_tap"),
-            "slot_options": slot_opts,
-            "part_options": parts,
-        })
+        msg = build_msg_a2(machine_id, incident, slot_opts, parts)
         _log_call("agent2", machine_id)
         try:
             text = _call_lyzr(AGENT2_ID, f"{AGENT2_ID}-{machine_id}-{incident.get('opened_at')}", msg)
