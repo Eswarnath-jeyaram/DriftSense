@@ -11,6 +11,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+import lyzr_agents
+
 app = FastAPI(title="DriftSense Gatekeeper API")
 app.add_middleware(
     CORSMiddleware,
@@ -81,6 +83,7 @@ _db.execute(
 )
 _db.commit()
 machines: dict = {}
+lyzr_agents.init(_db, _lock)
 
 
 def stat_new() -> dict:
@@ -163,26 +166,13 @@ def bucket_of(current_a: float) -> str:
     return "HEAVY_LOAD"
 
 
-# ---------------- Lyzr stubs (live wiring in P3) ----------------
+# ---------------- Lyzr agents (see lyzr_agents.py) ----------------
 def trigger_lyzr_agent1(machine_id: str, incident: dict) -> dict:
-    if DRY_RUN_LYZR:
-        print(f"[DRY RUN] Would trigger Lyzr Agent 1 for {machine_id}")
-        return {"mode": "dry_run", "status": "Agent 1 simulated (0 credits used)"}
-    return {"mode": "live", "status": "not_implemented_until_P3"}
+    return lyzr_agents.run_agent1(machine_id, incident)
 
 
 def trigger_lyzr_agent2(machine_id: str, incident: dict, idle_windows: list) -> dict:
-    usable = [w for w in idle_windows if w.get("duration_s", 0) > 0]
-    slot = usable[-1] if usable else (idle_windows[-1] if idle_windows else None)
-    if DRY_RUN_LYZR:
-        print(f"[DRY RUN] Owner APPROVED. Triggering Agent 2 for {machine_id}, slot={slot}")
-        return {
-            "mode": "dry_run",
-            "badge": "SIMULATED",
-            "scheduled_slot": slot if slot else "Next discovered idle window",
-            "indicative_parts": "Pending Lyzr KB connection",
-        }
-    return {"mode": "live", "status": "not_implemented_until_P3"}
+    return lyzr_agents.run_agent2(machine_id, incident, idle_windows)
 
 
 # ---------------- core deterministic engine ----------------
@@ -465,3 +455,7 @@ def demo_seed(machine_id: str = "loom_03"):
             "idle_windows": m["idle_windows"],
             "baseline_n": {k: v["rms"]["n"] for k, v in m["baseline"].items()},
         }
+
+@app.get("/lyzr/usage")
+def lyzr_usage():
+    return lyzr_agents.usage()
