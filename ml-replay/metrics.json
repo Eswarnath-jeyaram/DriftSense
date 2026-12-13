@@ -1,0 +1,82 @@
+{
+  "dataset": "CWRU 12 kHz drive-end, 0 HP: 97.mat normal, 105.mat inner race 0.007 in",
+  "sha256_16": {
+    "97.mat": "16bf48babcf1c7ac",
+    "105.mat": "f80b0ea04fd06b37"
+  },
+  "pipeline": {
+    "resample_hz": 3200,
+    "window": 512,
+    "step": 256,
+    "bands_hz": [
+      [
+        10,
+        50
+      ],
+      [
+        50,
+        100
+      ],
+      [
+        100,
+        200
+      ],
+      [
+        200,
+        300
+      ],
+      [
+        300,
+        500
+      ],
+      [
+        500,
+        1000
+      ],
+      [
+        1000,
+        1600
+      ]
+    ],
+    "model": "12-8-4-8-12 AE, int8 (288 bytes)",
+    "seed": 0,
+    "epochs": 3000
+  },
+  "windows": {
+    "fit_normal": 132,
+    "val_normal_for_thresholds": 43,
+    "heldout_normal": 74,
+    "fault": 125
+  },
+  "thresholds": {
+    "ae_p99_val": 1.6387451849039194,
+    "zmax_p99_val": 3.8725233562156767
+  },
+  "heldout_normal_false_positive_rate": {
+    "ae": 0.013513513513513514,
+    "zscore": 0.0,
+    "either": 0.013513513513513514,
+    "both": 0.0
+  },
+  "fault_detection_rate": {
+    "ae": 1.0,
+    "zscore": 1.0,
+    "either": 1.0,
+    "both": 1.0
+  },
+  "fit_mse_int8": 0.4155175064186991,
+  "val_mse_int8": 0.659976506454279,
+  "quantization": {
+    "float_vs_int8_heldout_mean_abs_diff": 0.004383596123830605,
+    "float_vs_int8_fault_mean_abs_diff": 0.421828242006225,
+    "median_ae_heldout_normal": 0.4680538830431351,
+    "median_ae_fault": 132.52247842115062
+  },
+  "limitations": [
+    "One fault type (inner race 0.007 in), one load (0 HP), one machine. Not a general accuracy claim.",
+    "CWRU has no current or temperature: features 10 and 11 are synthetic constants plus noise and carry no fault information.",
+    "Fit, validation and held-out normal windows come from the same recording (time-split with 2-window gaps), so the false-positive rate is optimistic for a different day or machine.",
+    "Windows overlap by 50%; counts are windows, not independent events.",
+    "Lead time before failure is NOT measured: CWRU is not run-to-failure data."
+  ]
+}

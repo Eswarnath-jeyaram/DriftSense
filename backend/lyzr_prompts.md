@@ -1,6 +1,6 @@
 # Lyzr setup
 Create 2 agents. Temperature 0.2. No tools, no RAG. Output JSON only (no markdown).
-Agent 2: also upload spare_parts.csv as its Knowledge Base (the backend still passes the allowed parts in the message and validates the reply).
+Agent 2: also upload parts_kb.csv as its Knowledge Base (the backend still passes the allowed parts in the message and validates the reply).
 Send me: API key, Agent 1 ID, Agent 2 ID, and the exact inference URL shown in Studio's API tab.
 
 ## AGENT 1 - Shop-Floor Triage (system prompt)

@@ -1,4 +1,7 @@
 __pycache__/
+*.pyc
 *.db
 .env
+venv/
 ml-replay/data/
+ml-replay/artifacts/host_test_core
