@@ -14,7 +14,7 @@ AGENT1_ID = os.getenv("LYZR_AGENT1_ID", "")
 AGENT2_ID = os.getenv("LYZR_AGENT2_ID", "")
 MAX_LIVE = int(os.getenv("LYZR_MAX_LIVE_CALLS", "20"))
 TIMEOUT_S = float(os.getenv("LYZR_TIMEOUT_S", "12"))
-PARTS_CSV = os.getenv("PARTS_CSV", os.path.join(os.path.dirname(os.path.abspath(__file__)), "spare_parts.csv"))
+PARTS_CSV = os.getenv("PARTS_CSV", os.path.join(os.path.dirname(os.path.abspath(__file__)), "parts_kb.csv"))
 LANGS = ("en", "ta", "kn", "hi")
 MAX_WORDS = 60
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -106,7 +106,7 @@ def _machine_type(mid):
 def _load_parts(mtype):
     rows = []
     try:
-        with open(PARTS_CSV, newline="", encoding="utf-8") as f:
+        with open(PARTS_CSV, newline="", encoding="utf-8-sig") as f:
             for r in csv.DictReader(f):
                 if (r.get("machine_type") or "").strip() == mtype:
                     price = (r.get("price_inr") or "").strip()
