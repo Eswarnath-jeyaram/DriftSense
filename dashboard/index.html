@@ -169,7 +169,8 @@ const dur = s => s < 120 ? Math.round(s) + ' s' : Math.round(s / 60) + ' min';
 function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
 function lsSet(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
 
-let apiBase = (new URLSearchParams(location.search).get('api') || lsGet('ds_api') || 'http://127.0.0.1:8000').replace(/\/$/, '');
+const HOSTED = location.port === '8000' || (location.protocol.startsWith('http') && !['127.0.0.1','localhost'].includes(location.hostname));
+let apiBase = (new URLSearchParams(location.search).get('api') || (HOSTED ? location.origin : (lsGet('ds_api') || 'http://127.0.0.1:8000'))).replace(/\/$/, '');
 $('api').value = apiBase;
 $('lang').value = lsGet('ds_lang') || 'en';
 const mid = () => ($('mid').value.trim() || 'loom_03');

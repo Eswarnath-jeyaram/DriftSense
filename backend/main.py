@@ -372,6 +372,7 @@ def owner_approve(data: OwnerApproval):
             return {"status": "approved_agent2_triggered", "incident": inc}
         m["active_incident"] = None
         m["consecutive_wear_hits"] = 0
+        m["current_tier"] = "green"
         m["suppress_until_ts"] = (m["last_ts"] or 0) + REJECT_COOLDOWN_S
         save(m)
         return {"status": "rejected_by_owner_machine_running"}
@@ -398,6 +399,7 @@ def close_ticket(data: TicketClose, manual: bool = False):
         m["active_incident"] = None
         m["consecutive_wear_hits"] = 0
         m["rebaseline_required"] = True
+        m["current_tier"] = "green"
         m["baseline"] = {}
         m["temp_base"] = stat_new()
         m["suppress_until_ts"] = 0
@@ -459,3 +461,16 @@ def demo_seed(machine_id: str = "loom_03"):
 @app.get("/lyzr/usage")
 def lyzr_usage():
     return lyzr_agents.usage()
+
+
+import os as _os
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
+
+_UI = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "dashboard")
+if _os.path.isdir(_UI):
+    app.mount("/ui", StaticFiles(directory=_UI, html=True), name="ui")
+
+    @app.get("/", include_in_schema=False)
+    def _root():
+        return RedirectResponse("/ui/")
