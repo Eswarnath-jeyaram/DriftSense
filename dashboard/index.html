@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DriftSense Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--line:#334155;--text:#e2e8f0;--muted:#94a3b8;--green:#22c55e;--amber:#f59e0b;--red:#ef4444;--blue:#38bdf8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0 8px 0 0}
+input,select,button{font:inherit;color:var(--text);background:#0b1220;border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer;background:#273449}
+button:hover:not(:disabled){background:#334766}
+button:disabled{opacity:.4;cursor:not-allowed}
+.pill{padding:3px 10px;border-radius:999px;font-size:12px;border:1px solid var(--line);color:var(--muted)}
+.pill.ok{color:var(--green);border-color:var(--green)}
+.pill.bad{color:var(--red);border-color:var(--red)}
+.pill.warn{color:var(--amber);border-color:var(--amber)}
+main{display:grid;grid-template-columns:repeat(12,1fr);gap:12px;padding:12px 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.card h2{margin:0 0 10px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}
+@media(max-width:1000px){.c4,.c5,.c6,.c7,.c8{grid-column:span 12}}
+.light-row{display:flex;gap:10px;align-items:center}
+.light{width:44px;height:44px;border-radius:50%;opacity:.15;border:2px solid #0006}
+.light.g{background:var(--green)}.light.a{background:var(--amber)}.light.r{background:var(--red)}
+.light.on{opacity:1;box-shadow:0 0 18px currentColor}
+.light.g.on{color:var(--green)}.light.a.on{color:var(--amber)}.light.r.on{color:var(--red)}
+.big{font-size:22px;font-weight:700;text-transform:uppercase}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin-top:10px}
+.kv span:nth-child(odd){color:var(--muted)}
+.chartbox{position:relative;height:260px}
+.muted{color:var(--muted)}
+.banner{margin-top:10px;padding:8px 10px;border-radius:8px;background:#422006;border:1px solid var(--amber);color:#fde68a}
+.hide{display:none!important}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.tag{padding:2px 8px;border-radius:6px;background:#0b1220;border:1px solid var(--line);font-size:12px}
+.tag.red{border-color:var(--red);color:#fecaca}.tag.amber{border-color:var(--amber);color:#fde68a}.tag.green{border-color:var(--green);color:#bbf7d0}
+.taps{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.wa{background:#0b141a;border-radius:10px;padding:10px;margin-top:8px}
+.wa-head{font-size:12px;color:#8696a0;margin-bottom:6px}
+.bubble{background:#005c4b;color:#e9edef;border-radius:8px 8px 8px 0;padding:8px 10px;max-width:100%;white-space:pre-wrap}
+.bubble small{display:block;text-align:right;color:#8696a0;margin-top:4px}
+.yn{display:flex;gap:8px;margin-top:8px}
+.yn button{flex:1;font-weight:700}
+.yes{background:#14532d}.no{background:#7f1d1d}
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-weight:700;font-size:12px;background:#4c1d95;color:#ddd6fe;border:1px solid #7c3aed}
+ul{margin:6px 0;padding-left:18px}
+li{margin:2px 0}
+.list li{list-style:none;margin-left:-18px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.toast{position:fixed;right:16px;bottom:16px;max-width:380px;background:#0b1220;border:1px solid var(--line);border-left:4px solid var(--blue);padding:10px 14px;border-radius:8px;z-index:9}
+.toast.err{border-left-color:var(--red)}
+.foot{padding:4px 16px 20px;color:var(--muted);font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>DriftSense</h1>
+  <label class="muted">API <input id="api" size="30"></label>
+  <button id="connect">Connect</button>
+  <label class="muted">Machine <input id="mid" value="loom_03" size="10"></label>
+  <label class="muted">Language
+    <select id="lang">
+      <option value="en">English</option>
+      <option value="ta">தமிழ்</option>
+      <option value="kn">ಕನ್ನಡ</option>
+      <option value="hi">हिन्दी</option>
+    </select>
+  </label>
+  <span id="online" class="pill">connecting...</span>
+  <span id="lyzr" class="pill">Lyzr: ?</span>
+</header>
+
+<main>
+  <section class="card c4">
+    <h2>Machine status (backend rules)</h2>
+    <div class="light-row">
+      <div class="light g" id="l-green"></div>
+      <div class="light a" id="l-amber"></div>
+      <div class="light r" id="l-red"></div>
+      <div><div class="big" id="tier">-</div><div class="muted" id="devtier">device: -</div></div>
+    </div>
+    <div class="kv" id="metrics"></div>
+    <div class="banner hide" id="rebase">
+      Repair closed: node must reset baseline and recalibrate.
+      <div class="row"><button id="ackRebase">Node recalibrated (acknowledge)</button></div>
+    </div>
+  </section>
+
+  <section class="card c8">
+    <h2>Anomaly error and drift rate</h2>
+    <div class="chartbox"><canvas id="chart"></canvas></div>
+    <div class="muted" id="chartMsg">Red dots = packets counted as wear hits by the backend rule engine.</div>
+  </section>
+
+  <section class="card c6">
+    <h2>Incident</h2>
+    <div id="noInc" class="muted">No active incident. Worker taps can never create one.</div>
+    <div id="incBox" class="hide">
+      <div class="tags" id="incTags"></div>
+      <div class="muted" id="evidence"></div>
+      <div class="muted" style="margin-top:8px">Worker check-in (adjusts confidence only):</div>
+      <div class="taps">
+        <button data-tap="1">1 &middot; Louder</button>
+        <button data-tap="2">2 &middot; Same</button>
+        <button data-tap="3">3 &middot; Burning smell</button>
+      </div>
+      <div class="wa">
+        <div class="wa-head">WhatsApp &middot; DriftSense advisory to owner</div>
+        <div class="bubble"><span id="cardText">Waiting for Agent 1...</span><small id="cardSrc"></small></div>
+        <div class="yn">
+          <button class="yes" data-approve="1">YES - book repair</button>
+          <button class="no" data-approve="0">NO - keep running</button>
+        </div>
+        <div class="muted" id="ownerState" style="margin-top:6px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card c6">
+    <h2>Agent 2 &middot; repair prep <span class="badge">SIMULATED</span></h2>
+    <div id="a2" class="muted">Runs only after the owner approves with YES. The machine is never auto-stopped.</div>
+  </section>
+
+  <section class="card c4">
+    <h2>Rejected events (never counted as wear)</h2>
+    <ul class="list" id="rejected"><li class="muted">none</li></ul>
+  </section>
+
+  <section class="card c4">
+    <h2>Idle windows (repair slots)</h2>
+    <ul class="list" id="idle"><li class="muted">none</li></ul>
+  </section>
+
+  <section class="card c4">
+    <h2>Close ticket (mechanic)</h2>
+    <div class="row">
+      <select id="label">
+        <option value="bearing_worn">bearing_worn</option>
+        <option value="belt_loose">belt_loose</option>
+        <option value="misalignment">misalignment</option>
+        <option value="nothing_found">nothing_found</option>
+      </select>
+      <button id="close">Close ticket</button>
+    </div>
+    <label class="muted"><input type="checkbox" id="manual"> manual ticket (no incident)</label>
+    <div class="muted" id="closeHint" style="margin-top:6px"></div>
+    <div class="muted" id="tickets" style="margin-top:6px"></div>
+    <h2 style="margin-top:14px">Demo controls</h2>
+    <div class="row">
+      <button id="reset">Reset machine</button>
+      <button id="seed">Seed synthetic baseline</button>
+    </div>
+  </section>
+</main>
+<div class="foot">Urgency is decided by deterministic backend rules. LLM output is advisory text only. Agent 2 results are simulated.</div>
+<div id="toast" class="toast hide"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = (x, d = 2) => (typeof x === 'number' && isFinite(x)) ? x.toFixed(d) : '-';
+const tm = ts => ts ? new Date(ts * 1000).toLocaleTimeString() : '-';
+const dur = s => s < 120 ? Math.round(s) + ' s' : Math.round(s / 60) + ' min';
+function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function lsSet(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+
+let apiBase = (new URLSearchParams(location.search).get('api') || lsGet('ds_api') || 'http://127.0.0.1:8000').replace(/\/$/, '');
+$('api').value = apiBase;
+$('lang').value = lsGet('ds_lang') || 'en';
+const mid = () => ($('mid').value.trim() || 'loom_03');
+let last = null, busy = false, toastTimer = null;
+
+async function api(path, opts){
+  const r = await fetch(apiBase + path, opts);
+  let data = null;
+  try { data = await r.json(); } catch(e){}
+  return { ok: r.ok, status: r.status, data };
+}
+function post(path, body){
+  return api(path, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined });
+}
+function toast(msg, err){
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (err ? ' err' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add('hide'), 4500);
+}
+function detail(r){
+  const d = r.data && r.data.detail;
+  return typeof d === 'string' ? d : (r.data && r.data.status) || ('HTTP ' + r.status);
+}
+
+// ---- chart ----
+let chart = null;
+function initChart(){
+  if (typeof Chart === 'undefined'){ $('chartMsg').textContent = 'Chart.js failed to load (CDN needs internet).'; return; }
+  chart = new Chart($('chart'), {
+    type: 'line',
+    data: { labels: [], datasets: [
+      { label: 'ae_error', data: [], borderColor: '#38bdf8', yAxisID: 'y', tension: .25, pointRadius: 2 },
+      { label: 'drift_rate', data: [], borderColor: '#f472b6', yAxisID: 'y1', tension: .25, pointRadius: 2 }
+    ]},
+    options: {
+      animation: false, responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        x: { ticks: { color: '#94a3b8', maxTicksLimit: 8 } },
+        y: { position: 'left', ticks: { color: '#38bdf8' }, title: { display: true, text: 'ae_error', color: '#38bdf8' } },
+        y1: { position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#f472b6' }, title: { display: true, text: 'drift_rate', color: '#f472b6' } }
+      },
+      plugins: { legend: { labels: { color: '#e2e8f0' } } }
+    }
+  });
+}
+function updateChart(hist){
+  if (!chart) return;
+  const h = hist.slice(-60);
+  chart.data.labels = h.map(x => tm(x.timestamp));
+  chart.data.datasets[0].data = h.map(x => x.ae_error);
+  chart.data.datasets[1].data = h.map(x => x.drift_rate);
+  chart.data.datasets[0].pointBackgroundColor = h.map(x => x.wear_hit ? '#ef4444' : '#38bdf8');
+  chart.data.datasets[0].pointRadius = h.map(x => x.wear_hit ? 5 : 2);
+  chart.update('none');
+}
+
+// ---- render ----
+function render(m){
+  last = m;
+  const tier = m.current_tier || 'green';
+  ['green','amber','red'].forEach(t => $('l-' + t).classList.toggle('on', t === tier));
+  $('tier').textContent = tier;
+  $('tier').style.color = 'var(--' + tier + ')';
+  $('devtier').textContent = 'device says: ' + (m.device_tier || '-');
+
+  const hist = m.history || [];
+  const h = hist[hist.length - 1];
+  $('metrics').innerHTML = h ? [
+    ['Load bucket', h.bucket], ['Current', num(h.current_a, 1) + ' A'], ['Temp', num(h.temp_c, 1) + ' C'],
+    ['rms', num(h.rms)], ['ae_error', num(h.ae_error)], ['drift_rate', num(h.drift_rate)],
+    ['Bucket z', num(h.bucket_z, 1)], ['Heat rise', num(h.dT, 1) + ' C'], ['Wear hits in a row', m.consecutive_wear_hits],
+    ['Last packet', tm(h.timestamp)]
+  ].map(p => '<span>' + esc(p[0]) + '</span><span>' + esc(p[1]) + '</span>').join('')
+    : '<span class="muted">No packets yet. Run the simulator or press Seed.</span>';
+  $('rebase').classList.toggle('hide', !m.rebaseline_required);
+  updateChart(hist);
+
+  renderIncident(m);
+  renderAgent2(m);
+
+  const rj = (m.rejected_events || []).slice(-8).reverse();
+  $('rejected').innerHTML = rj.length ? rj.map(e => {
+    const kind = (e.power_cut || e.event_type === 'power_cut') ? 'Power cut' : 'Sensor remount';
+    return '<li><b>' + esc(kind) + '</b> at ' + esc(tm(e.timestamp)) + ' &middot; rms ' + esc(num(e.rms)) +
+      '<br><span class="muted">filtered, not counted as wear</span></li>';
+  }).join('') : '<li class="muted">none</li>';
+
+  const iw = (m.idle_windows || []).slice(-6).reverse();
+  $('idle').innerHTML = iw.length ? iw.map((w, i) =>
+    '<li>' + esc(tm(w.start)) + ' - ' + esc(tm(w.end)) + ' (' + esc(dur(w.duration_s || 0)) + ')' +
+    (i === 0 && m.in_idle ? ' <span class="tag green">ongoing</span>' : '') + '</li>'
+  ).join('') : '<li class="muted">none</li>';
+
+  const ct = m.closed_tickets || [];
+  $('tickets').textContent = 'Closed tickets (weak labels): ' + ct.length + (ct.length ? ' - last: ' + ct[ct.length - 1].label : '');
+  const inc = m.active_incident;
+  $('closeHint').textContent = inc
+    ? (inc.owner_approved === true ? 'Owner approved. Mechanic can close the ticket.' : 'Owner has not approved yet: closing will be refused.')
+    : 'No active incident: tick "manual ticket" to log one anyway.';
+}
+
+function renderIncident(m){
+  const inc = m.active_incident;
+  $('noInc').classList.toggle('hide', !!inc);
+  $('incBox').classList.toggle('hide', !inc);
+  if (!inc) return;
+  $('incTags').innerHTML =
+    '<span class="tag ' + esc(inc.tier) + '">tier: ' + esc(inc.tier) + '</span>' +
+    '<span class="tag">confidence: ' + esc(inc.confidence) + '</span>' +
+    '<span class="tag">worker: ' + esc(inc.worker_tap || 'no tap yet') + '</span>' +
+    '<span class="tag">opened ' + esc(tm(inc.opened_at)) + '</span>';
+  const ev = inc.evidence || {};
+  $('evidence').textContent = 'Evidence: bucket ' + (ev.bucket || '-') + ', vibration z ' + num(ev.bucket_z, 1) +
+    ', heat rise ' + num(ev.dT, 1) + ' C, ' + (ev.hits || 0) + ' wear hits in a row' +
+    ((ev.reasons || []).length ? ' (' + ev.reasons.join(', ') + ')' : '');
+
+  const a1 = inc.agent1_response || {};
+  const cards = a1.cards || {};
+  $('cardText').textContent = cards[$('lang').value] || cards.en || 'Waiting for Agent 1...';
+  const src = a1.source === 'lyzr' ? 'Lyzr live' : a1.source === 'canned' ? 'canned (dry run)' : a1.source === 'fallback' ? 'fallback (Lyzr failed)' : '';
+  $('cardSrc').textContent = src;
+
+  const decided = inc.owner_approved !== null && inc.owner_approved !== undefined;
+  document.querySelectorAll('[data-tap]').forEach(b => b.disabled = decided);
+  document.querySelectorAll('[data-approve]').forEach(b => b.disabled = decided);
+  $('ownerState').textContent = decided
+    ? 'Owner replied YES. Agent 2 plan below. Machine was not stopped.'
+    : 'Awaiting owner reply. The machine keeps running until the owner decides.';
+}
+
+function renderAgent2(m){
+  let a2 = m.active_incident && m.active_incident.agent2_output, tag = '';
+  if (!a2){
+    const ct = m.closed_tickets || [];
+    const lastT = ct.length ? ct[ct.length - 1] : null;
+    if (lastT && lastT.incident && lastT.incident.agent2_output){ a2 = lastT.incident.agent2_output; tag = ' (last closed ticket)'; }
+  }
+  if (!a2){
+    $('a2').className = 'muted';
+    $('a2').textContent = 'Runs only after the owner approves with YES. The machine is never auto-stopped.';
+    return;
+  }
+  const t = a2.ticket || {};
+  $('a2').className = '';
+  $('a2').innerHTML =
+    '<div class="tags"><span class="tag">source: ' + esc(a2.source) + '</span><span class="tag">mode: ' + esc(a2.mode) + '</span>' +
+    (a2.error ? '<span class="tag amber">' + esc(a2.error) + '</span>' : '') + '<span class="muted">' + esc(tag) + '</span></div>' +
+    '<div><b>Repair slot:</b> ' + esc(a2.slot_local || 'next discovered idle window') + '</div>' +
+    '<div><b>Part:</b> ' + esc(a2.part_sku) + ' - ' + esc(a2.part_description) +
+    (a2.part_price_inr != null ? ' (Rs ' + esc(a2.part_price_inr) + ')' : ' <span class="muted">(price not verified)</span>') + '</div>' +
+    '<div style="margin-top:6px"><b>Mechanic ticket:</b> ' + esc(t.title) + ' &middot; about ' + esc(t.est_minutes) + ' min</div>' +
+    '<ul>' + (t.steps || []).map(s => '<li>' + esc(s) + '</li>').join('') + '</ul>';
+}
+
+// ---- polling ----
+function setOnline(ok){
+  const p = $('online');
+  p.textContent = ok ? 'backend online' : 'backend offline';
+  p.className = 'pill ' + (ok ? 'ok' : 'bad');
+}
+async function poll(){
+  if (busy) return;
+  busy = true;
+  try {
+    const s = await api('/status?machine_id=' + encodeURIComponent(mid()));
+    if (!s.ok || !s.data) throw new Error('status');
+    setOnline(true);
+    render(s.data);
+    try {
+      const u = await api('/lyzr/usage');
+      const p = $('lyzr');
+      if (u.ok && u.data){
+        p.textContent = (u.data.dry_run ? 'Lyzr: DRY RUN' : 'Lyzr: LIVE') + ' - credits used ' + u.data.live_calls_used + '/' + u.data.cap;
+        p.className = 'pill ' + (u.data.dry_run ? 'ok' : 'warn');
+      }
+    } catch(e){}
+  } catch(e){
+    setOnline(false);
+  } finally { busy = false; }
+}
+
+// ---- actions ----
+async function act(promise, okMsg){
+  try {
+    const r = await promise;
+    toast(r.ok ? okMsg : detail(r), !r.ok);
+  } catch(e){ toast('Backend not reachable', true); }
+  poll();
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (!b || b.disabled) return;
+  if (b.dataset.tap) act(post('/worker/checkin', { machine_id: mid(), tap_code: Number(b.dataset.tap) }), 'Worker tap recorded (confidence only)');
+  else if (b.dataset.approve !== undefined) act(post('/owner/approve', { machine_id: mid(), approved: b.dataset.approve === '1' }),
+    b.dataset.approve === '1' ? 'Owner approved: Agent 2 plan prepared' : 'Owner chose NO: machine keeps running');
+});
+$('close').onclick = () => act(
+  post('/ticket/close' + ($('manual').checked ? '?manual=true' : ''), { machine_id: mid(), mechanic_label: $('label').value }),
+  'Ticket closed: weak label saved, baseline reset required');
+$('ackRebase').onclick = () => act(post('/device/ack_rebaseline?machine_id=' + encodeURIComponent(mid())), 'Baseline acknowledged');
+$('reset').onclick = () => act(post('/demo/reset?machine_id=' + encodeURIComponent(mid())), 'Machine reset');
+$('seed').onclick = () => act(post('/demo/seed?machine_id=' + encodeURIComponent(mid())), 'Seeded synthetic healthy baseline');
+$('connect').onclick = () => { apiBase = $('api').value.trim().replace(/\/$/, ''); lsSet('ds_api', apiBase); poll(); };
+$('lang').onchange = () => { lsSet('ds_lang', $('lang').value); if (last) renderIncident(last); };
+$('mid').onchange = () => { if (chart){ chart.data.labels = []; chart.data.datasets.forEach(d => d.data = []); chart.update('none'); } poll(); };
+
+initChart();
+poll();
+setInterval(poll, 2000);
+</script>
+</body>
+</html>
