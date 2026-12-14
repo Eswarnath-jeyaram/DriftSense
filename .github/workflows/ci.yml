@@ -1,0 +1,70 @@
+name: CI
+on: [push, pull_request]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -r backend/requirements.txt
+      - name: Agent layer tests
+        working-directory: backend
+        run: python test_p3.py
+      - name: Start server (Lyzr dry run)
+        working-directory: backend
+        run: |
+          DRIFTSENSE_DB=/tmp/ci.db nohup python -m uvicorn main:app --port 8000 > /tmp/uv.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 1; done
+      - name: Backend rule tests
+        working-directory: backend
+        run: python test_p0.py
+      - name: Scripted demo test
+        working-directory: backend
+        run: python test_demo.py
+      - name: Simulator scenario
+        working-directory: backend
+        run: python simulator.py --speed 500 --auto-human
+
+  ml-replay:
+    runs-on: ubuntu-latest
+    continue-on-error: true      # depends on the CWRU download mirror being reachable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -r backend/requirements.txt numpy scipy
+      - name: Download CWRU
+        working-directory: ml-replay
+        run: python fetch_cwru.py
+      - name: Train, quantize, export (reproduces metrics.json)
+        working-directory: ml-replay
+        run: python train_and_export.py && python metrics_table.py
+      - name: Firmware C core matches Python
+        working-directory: ml-replay
+        run: python verify_firmware.py
+      - name: CWRU replay against the backend
+        run: |
+          cd backend && DRIFTSENSE_DB=/tmp/ci2.db nohup python -m uvicorn main:app --port 8000 > /tmp/uv2.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 1; done
+          cd ml-replay && python cwru_replay.py --speed 500
+      - uses: actions/upload-artifact@v4
+        with:
+          name: metrics
+          path: ml-replay/metrics.json
+
+  firmware-compile:
+    runs-on: ubuntu-latest
+    continue-on-error: true      # first real compile of the sketch; read the log for errors
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install platformio
+      - name: Compile for ESP32 DevKit V1 (bench mode, USE_ADXL345 0)
+        run: cd firmware/pio && pio run
+      - name: Compile with the ADXL345 enabled
+        run: |
+          sed -i 's/^#define USE_ADXL345 0/#define USE_ADXL345 1/' firmware/driftsense_node/driftsense_node.ino
+          cd firmware/pio && pio run
