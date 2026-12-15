@@ -62,9 +62,11 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
       - run: pip install platformio
-      - name: Compile for ESP32 DevKit V1 (bench mode, USE_ADXL345 0)
+      - name: Create secrets.h from the example
+        run: cp firmware/driftsense_node/secrets.h.example firmware/driftsense_node/secrets.h
+      - name: Compile for ESP32 DevKit V1 (live ADXL335)
         run: cd firmware/pio && pio run
-      - name: Compile with the ADXL345 enabled
+      - name: Compile in bench mode (simulated vibration)
         run: |
-          sed -i 's/^#define USE_ADXL345 0/#define USE_ADXL345 1/' firmware/driftsense_node/driftsense_node.ino
+          sed -i 's/^#define USE_ADXL335     1/#define USE_ADXL335     0/' firmware/driftsense_node/driftsense_node.ino
           cd firmware/pio && pio run

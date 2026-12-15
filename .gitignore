@@ -5,3 +5,4 @@ __pycache__/
 venv/
 ml-replay/data/
 ml-replay/artifacts/host_test_core
+firmware/driftsense_node/secrets.h
