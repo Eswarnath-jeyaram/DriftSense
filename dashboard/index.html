@@ -112,6 +112,7 @@ li{margin:2px 0}
       <div class="wa">
         <div class="wa-head">WhatsApp &middot; DriftSense advisory to owner</div>
         <div class="bubble"><span id="cardText">Waiting for Agent 1...</span><small id="cardSrc"></small></div>
+        <div style="margin-top:6px"><button id="speak" type="button">&#128266; Listen to advisory</button> <span class="muted" id="speakNote"></span></div>
         <div class="yn">
           <button class="yes" data-approve="1">YES - book repair</button>
           <button class="no" data-approve="0">NO - keep running</button>
@@ -390,6 +391,26 @@ $('reset').onclick = () => act(post('/demo/reset?machine_id=' + encodeURICompone
 $('play').onclick = () => act(post('/demo/play?machine_id=' + encodeURIComponent(mid())), 'Demo started: watch the lights, then tap, approve YES, close ticket');
 $('seed').onclick = () => act(post('/demo/seed?machine_id=' + encodeURIComponent(mid())), 'Seeded synthetic healthy baseline');
 $('connect').onclick = () => { apiBase = $('api').value.trim().replace(/\/$/, ''); lsSet('ds_api', apiBase); poll(); };
+
+// Voice-over: browser text-to-speech (no server, no credits). Voice availability depends on the device.
+const VOICE_LANG = {en:'en-IN', ta:'ta-IN', kn:'kn-IN', hi:'hi-IN'};
+function speakCard(){
+  const note = $('speakNote');
+  if (!('speechSynthesis' in window)) { note.textContent = 'Voice not supported in this browser'; return; }
+  const text = $('cardText').textContent;
+  if (!text || text.startsWith('Waiting')) { note.textContent = 'No advisory yet'; return; }
+  const code = VOICE_LANG[$('lang').value] || 'en-IN';
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = code; u.rate = 0.95;
+  const base = code.split('-')[0];
+  const v = speechSynthesis.getVoices();
+  const pick = v.find(x => x.lang === code) || v.find(x => x.lang.toLowerCase().startsWith(base));
+  if (pick) { u.voice = pick; note.textContent = 'Voice: ' + pick.name; }
+  else { note.textContent = 'No ' + code + ' voice on this device; using default (install a ' + base + ' voice for best result)'; }
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+$('speak').onclick = speakCard;
+if ('speechSynthesis' in window) speechSynthesis.getVoices();
 $('lang').onchange = () => { lsSet('ds_lang', $('lang').value); if (last) renderIncident(last); };
 $('mid').onchange = () => { if (chart){ chart.data.labels = []; chart.data.datasets.forEach(d => d.data = []); chart.update('none'); } poll(); };
 
