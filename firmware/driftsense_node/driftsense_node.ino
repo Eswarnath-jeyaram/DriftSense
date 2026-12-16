@@ -1,4 +1,4 @@
-﻿// DriftSense edge node - ESP32 DevKit V1 (ADXL335 + SCT-013 100A/1V + DS18B20)
+// DriftSense edge node - ESP32 DevKit V1 (ADXL335 + SCT-013 100A/1V + DS18B20)
 // Libraries (Library Manager): "OneWire" (Paul Stoffregen), "DallasTemperature" (Miles Burton)
 // Board: "ESP32 Dev Module"
 //
@@ -164,7 +164,7 @@ uint32_t nowTs() {
 void wifiService() {
   if (WiFi.status() == WL_CONNECTED) {
     if (!timeSet && time(nullptr) > 1700000000) timeSet = true;
-    if (!timeSet) configTime(0, 0, "pool.ntp.org", "time.google.com");
+    static bool ntpInit = false; if (!timeSet && !ntpInit) { configTime(0, 0, "pool.ntp.org", "time.google.com"); ntpInit = true; }
     return;
   }
   if (millis() - lastWifiTry > 15000) {
