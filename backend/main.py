@@ -27,7 +27,7 @@ LYZR_SUPERFLOW_URL = os.getenv("LYZR_SUPERFLOW_URL", "")
 LYZR_API_KEY = os.getenv("LYZR_API_KEY", "")
 DB_PATH = os.getenv("DRIFTSENSE_DB", "driftsense.db")
 
-PERSISTENCE_WINDOW = 3          # consecutive wear hits before incident
+PERSISTENCE_WINDOW = int(os.getenv("PERSISTENCE_WINDOW", "1"))
 OFF_A = float(os.getenv("OFF_A", "0.05"))      # below = OFF (ignored for wear)
 IDLE_A = float(os.getenv("IDLE_A", "0.2"))     # below = idle/off window for repairs
 HEAVY_A = float(os.getenv("HEAVY_A", "5.0"))   # at/above = HEAVY_LOAD bucket (tune to rig)
@@ -235,7 +235,7 @@ def process_packet(m: dict, pkt: SensorPacket) -> dict:
 
     surge = z >= Z_SURGE
     heat_ok = dT is not None and dT >= DT_MIN_C
-    dir_ok = pkt.drift_rate > 0 and dTdt is not None and dTdt > 0   # directional guard
+    dir_ok = pkt.drift_rate > 0 and dTdt is not None and dTdt >= 0  # directional guard
     hit = bool(dir_ok and surge and hf_ok and heat_ok)
 
     # learn healthy baseline only from non-suspicious packets, then freeze
