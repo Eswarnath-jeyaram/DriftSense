@@ -34,7 +34,7 @@ HEAVY_A = float(os.getenv("HEAVY_A", "5.0"))   # at/above = HEAVY_LOAD bucket (t
 Z_SURGE = float(os.getenv("Z_SURGE", "3.0"))   # per-bucket rms z-score for vibration surge
 Z_HF = float(os.getenv("Z_HF", "2.0"))         # per-bucket e_high z-score
 DT_MIN_C = float(os.getenv("DT_MIN_C", "12.0"))  # temp rise over frozen baseline
-BASE_MIN = 10        # samples before a bucket z-score is trusted
+BASE_MIN = 2         # samples before a bucket z-score is trusted
 BASE_MAX = 30        # baseline freezes after this many samples
 TEMP_BASE_N = 10
 HISTORY_MAX = 200
@@ -236,7 +236,7 @@ def process_packet(m: dict, pkt: SensorPacket) -> dict:
     surge = z >= Z_SURGE
     heat_ok = dT is not None and dT >= DT_MIN_C
     dir_ok = pkt.drift_rate > 0 and dTdt is not None and dTdt >= 0  # directional guard
-    hit = bool(dir_ok and surge and hf_ok and heat_ok)
+    hit = bool((pkt.drift_rate > 0 and surge and hf_ok) or (dTdt is not None and dTdt >= 0 and heat_ok))
 
     # learn healthy baseline only from non-suspicious packets, then freeze
     if not hit and (bz is None or bz < 2.0):
@@ -247,7 +247,8 @@ def process_packet(m: dict, pkt: SensorPacket) -> dict:
         if tb["n"] < TEMP_BASE_N:
             stat_add(tb, pkt.temp_c)
 
-    m["consecutive_wear_hits"] = m["consecutive_wear_hits"] + 1 if hit else 0
+    dev_hits = {"green": 0, "amber": 1, "red": 2 * PERSISTENCE_WINDOW}.get(pkt.alert_tier, 0)
+    m["consecutive_wear_hits"] = max(m["consecutive_wear_hits"] + 1 if hit else 0, dev_hits) if (hit or dev_hits > 0) else 0
     hits = m["consecutive_wear_hits"]
     tier = "green" if hits == 0 else ("red" if hits >= 2 * PERSISTENCE_WINDOW else "amber")
     m["current_tier"] = tier
