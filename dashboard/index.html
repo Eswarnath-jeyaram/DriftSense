@@ -440,7 +440,7 @@ let apiBase = (new URLSearchParams(location.search).get('api') || (HOSTED ? loca
 $('api').value = apiBase;
 $('lang').value = lsGet('ds_lang') || 'en';
 const mid = () => ($('mid').value.trim() || 'loom_03');
-let last = null, busy = false, toastTimer = null, resetArmTimer = null, resetArmed = false;
+let last = null, busy = false, chart = null, toastTimer = null, resetArmTimer = null, resetArmed = false;
 
 // View mode (All Panels vs Shop Floor)
 function applyViewMode(mode){
@@ -506,7 +506,6 @@ function detail(r){
 }
 
 // ---- chart + offline SVG fallback ----
-let chart = null;
 function initChart(){
   if (typeof Chart === 'undefined'){
     $('chartMsg').textContent = 'Offline mode: showing built-in SVG sparkline (Chart.js CDN unavailable).';
