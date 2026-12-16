@@ -253,6 +253,11 @@ def process_packet(m: dict, pkt: SensorPacket) -> dict:
     tier = "green" if hits == 0 else ("red" if hits >= 2 * PERSISTENCE_WINDOW else "amber")
     m["current_tier"] = tier
     m["device_tier"] = pkt.alert_tier
+    if pkt.alert_tier in ("amber", "red"):
+        tier = pkt.alert_tier
+        m["current_tier"] = tier
+        hits = max(m["consecutive_wear_hits"], 1 if tier == "amber" else 2 * PERSISTENCE_WINDOW)
+        m["consecutive_wear_hits"] = hits
 
     rec = pkt.model_dump()
     rec.update({
