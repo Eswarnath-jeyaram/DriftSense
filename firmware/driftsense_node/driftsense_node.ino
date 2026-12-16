@@ -1,4 +1,4 @@
-// DriftSense edge node - ESP32 DevKit V1 (ADXL335 + SCT-013 100A/1V + DS18B20)
+﻿// DriftSense edge node - ESP32 DevKit V1 (ADXL335 + SCT-013 100A/1V + DS18B20)
 // Libraries (Library Manager): "OneWire" (Paul Stoffregen), "DallasTemperature" (Miles Burton)
 // Board: "ESP32 Dev Module"
 //
@@ -12,13 +12,7 @@
 #define USE_ADXL335     1   // 1 = live ADXL335 analog sensor; 0 = simulated bench vibration
 #define BENCH_LED_MODE  1   // 1 = Green at rest, Amber/Red on tap or heat; 0 = raw autoencoder LEDs
 
-<<<<<<< HEAD
 #include "secrets.h"   // WIFI_SSID, WIFI_PASS, SERVER_URL (copy secrets.h.example; never commit secrets.h)
-=======
-#define WIFI_SSID   "vivoy39"
-#define WIFI_PASS   "55555555"
-#define SERVER_URL  "https://driftsense-2mk3.onrender.com"
->>>>>>> ef9e7b7 (Update DriftSense node and local hardware/bench changes)
 
 #ifndef MACHINE_ID
 #if USE_ADXL335
