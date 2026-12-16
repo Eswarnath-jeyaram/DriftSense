@@ -3,167 +3,428 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DriftSense Dashboard</title>
+<title>DriftSense · Industrial Condition Monitor</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-:root{--bg:#0f172a;--card:#1e293b;--line:#334155;--text:#e2e8f0;--muted:#94a3b8;--green:#22c55e;--amber:#f59e0b;--red:#ef4444;--blue:#38bdf8}
+:root{
+  --bg:#eef7f1;
+  --bg-accent:#e2f2e8;
+  --card:#ffffff;
+  --card-tint:#f8fcfa;
+  --input-bg:#ffffff;
+  --line:#c4dfd0;
+  --line-strong:#9bc7b0;
+  --text:#0f291e;
+  --muted:#476256;
+  --green:#16a34a;
+  --green-dark:#15803d;
+  --green-soft:#dcfce7;
+  --blue:#0284c7;
+  --blue-dark:#0369a1;
+  --blue-soft:#e0f2fe;
+  --yellow:#eab308;
+  --amber:#d97706;
+  --yellow-soft:#fef9c3;
+  --yellow-text:#854d0e;
+  --red:#dc2626;
+  --red-soft:#fee2e2;
+  --wa-bg:#e7f6ec;
+  --wa-border:#a7f3d0;
+  --wa-bubble:#ffffff;
+  --grid-line:rgba(15,41,30,.06);
+  --shadow:0 2px 10px rgba(15,41,30,.06);
+}
+[data-theme="dark"]{
+  --bg:#071712;
+  --bg-accent:#0c231b;
+  --card:#102a22;
+  --card-tint:#0b2019;
+  --input-bg:#081913;
+  --line:#1e4739;
+  --line-strong:#2b6350;
+  --text:#ecfdf5;
+  --muted:#94b8a8;
+  --green:#22c55e;
+  --green-dark:#16a34a;
+  --green-soft:#0d3b22;
+  --blue:#38bdf8;
+  --blue-dark:#7dd3fc;
+  --blue-soft:#0c344d;
+  --yellow:#facc15;
+  --amber:#fbbf24;
+  --yellow-soft:#3d2f07;
+  --yellow-text:#fde047;
+  --red:#f87171;
+  --red-soft:#3f1215;
+  --wa-bg:#0a261d;
+  --wa-border:#1b523e;
+  --wa-bubble:#12352a;
+  --grid-line:rgba(236,253,245,.08);
+  --shadow:0 4px 16px rgba(0,0,0,.35);
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
-header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
-header h1{font-size:18px;margin:0 8px 0 0}
-input,select,button{font:inherit;color:var(--text);background:#0b1220;border:1px solid var(--line);border-radius:6px;padding:6px 10px}
-button{cursor:pointer;background:#273449}
-button:hover:not(:disabled){background:#334766}
-button:disabled{opacity:.4;cursor:not-allowed}
-.pill{padding:3px 10px;border-radius:999px;font-size:12px;border:1px solid var(--line);color:var(--muted)}
-.pill.ok{color:var(--green);border-color:var(--green)}
-.pill.bad{color:var(--red);border-color:var(--red)}
-.pill.warn{color:var(--amber);border-color:var(--amber)}
-main{display:grid;grid-template-columns:repeat(12,1fr);gap:12px;padding:12px 16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
-.card h2{margin:0 0 10px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}
+body{
+  margin:0;
+  background:linear-gradient(180deg,var(--bg) 0%,var(--bg-accent) 100%);
+  color:var(--text);
+  font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  min-height:100vh;
+}
+header{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  align-items:center;
+  justify-content:space-between;
+  padding:12px 18px;
+  background:var(--card);
+  border-bottom:3px solid var(--blue);
+  box-shadow:var(--shadow);
+  position:sticky;
+  top:0;
+  z-index:20;
+}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{
+  width:34px;height:34px;border-radius:8px;
+  background:linear-gradient(135deg,var(--green) 0%,var(--blue) 65%,var(--yellow) 100%);
+  display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;
+  letter-spacing:-.03em;box-shadow:0 2px 6px rgba(2,132,199,.25);
+}
+header h1{font-size:18px;margin:0;color:var(--text);letter-spacing:-.01em}
+.sub{font-size:12px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,button{
+  font:inherit;color:var(--text);background:var(--input-bg);
+  border:1px solid var(--line-strong);border-radius:8px;padding:7px 11px;
+  transition:background .15s,border-color .15s,transform .05s;
+}
+input:focus,select:focus,button:focus-visible{
+  outline:2px solid var(--blue);outline-offset:1px;
+}
+button{
+  cursor:pointer;background:var(--blue-soft);color:var(--blue-dark);
+  border-color:#7dd3fc;font-weight:600;
+}
+button:hover:not(:disabled){background:#bae6fd;border-color:var(--blue)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--blue);color:#fff;border-color:var(--blue-dark)}
+button.primary:hover:not(:disabled){background:var(--blue-dark)}
+button.warn-btn{background:var(--yellow-soft);color:var(--yellow-text);border-color:var(--yellow)}
+button.warn-btn:hover:not(:disabled){background:#fef08a}
+button.danger-confirm{background:var(--red);color:#fff;border-color:#b91c1c}
+button.ghost{background:var(--card-tint);color:var(--muted);border-color:var(--line)}
+button.ghost:hover:not(:disabled){background:var(--bg);color:var(--text)}
+
+.segmented{
+  display:inline-flex;background:var(--bg);border:1px solid var(--line-strong);
+  border-radius:8px;padding:2px;gap:2px;
+}
+.segmented button{
+  border:0;background:transparent;color:var(--muted);padding:5px 10px;
+  border-radius:6px;font-size:12px;font-weight:600;
+}
+.segmented button.active{
+  background:var(--blue);color:#fff;box-shadow:0 1px 3px rgba(2,132,199,.25);
+}
+
+.pill{
+  padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;
+  border:1px solid var(--line-strong);background:var(--card-tint);color:var(--muted);
+}
+.pill.ok{background:var(--green-soft);color:var(--green-dark);border-color:#86efac}
+.pill.bad{background:var(--red-soft);color:var(--red);border-color:#fca5a5}
+.pill.warn{background:var(--yellow-soft);color:var(--yellow-text);border-color:var(--yellow)}
+.pill.info{background:var(--blue-soft);color:var(--blue-dark);border-color:#7dd3fc}
+
+.api-bar{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  padding:8px 18px;background:var(--blue-soft);border-bottom:1px solid #bae6fd;
+  font-size:13px;
+}
+.stepper{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+  padding:12px 18px 0;
+}
+@media(max-width:760px){.stepper{grid-template-columns:repeat(2,1fr)}}
+.step{
+  display:flex;align-items:center;gap:8px;padding:8px 12px;
+  background:var(--card);border:1px solid var(--line);border-radius:10px;
+  font-size:12px;color:var(--muted);box-shadow:var(--shadow);
+}
+.step .num{
+  width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+  font-weight:700;background:var(--bg);color:var(--muted);flex-shrink:0;
+}
+.step.done{border-color:#86efac;background:var(--green-soft);color:var(--green-dark)}
+.step.done .num{background:var(--green);color:#fff}
+.step.active{border-color:var(--blue);background:var(--blue-soft);color:var(--blue-dark);font-weight:600}
+.step.active .num{background:var(--blue);color:#fff}
+.step.alert{border-color:var(--yellow);background:var(--yellow-soft);color:var(--yellow-text);font-weight:600}
+.step.alert .num{background:var(--yellow);color:#422006}
+
+main{display:grid;grid-template-columns:repeat(12,1fr);gap:14px;padding:14px 18px}
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:15px;min-width:0;box-shadow:var(--shadow);
+}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.card h2{
+  margin:0;font-size:12px;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--blue-dark);font-weight:700;
+}
+.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
 @media(max-width:1000px){.c4,.c5,.c6,.c7,.c8{grid-column:span 12}}
-.light-row{display:flex;gap:10px;align-items:center}
-.light{width:44px;height:44px;border-radius:50%;opacity:.15;border:2px solid #0006}
-.light.g{background:var(--green)}.light.a{background:var(--amber)}.light.r{background:var(--red)}
-.light.on{opacity:1;box-shadow:0 0 18px currentColor}
-.light.g.on{color:var(--green)}.light.a.on{color:var(--amber)}.light.r.on{color:var(--red)}
-.big{font-size:22px;font-weight:700;text-transform:uppercase}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin-top:10px}
+
+.light-row{
+  display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;
+  background:var(--card-tint);border:1px solid var(--line);
+}
+.light{width:38px;height:38px;border-radius:50%;opacity:.18;border:2px solid rgba(15,41,30,.15);transition:opacity .2s,box-shadow .2s}
+.light.g{background:var(--green)}.light.a{background:var(--yellow)}.light.r{background:var(--red)}
+.light.on{opacity:1;box-shadow:0 0 14px currentColor}
+.light.g.on{color:var(--green)}.light.a.on{color:var(--yellow)}.light.r.on{color:var(--red)}
+.big{font-size:22px;font-weight:800;text-transform:uppercase;letter-spacing:.02em}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-top:12px;font-size:13px}
 .kv span:nth-child(odd){color:var(--muted)}
-.chartbox{position:relative;height:260px}
+.kv span:nth-child(even){font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+
+.chartbox{position:relative;height:250px}
 .muted{color:var(--muted)}
-.banner{margin-top:10px;padding:8px 10px;border-radius:8px;background:#422006;border:1px solid var(--amber);color:#fde68a}
+.banner{
+  margin-top:12px;padding:10px 12px;border-radius:10px;
+  background:var(--yellow-soft);border:1px solid var(--yellow);color:var(--yellow-text);
+  font-weight:600;
+}
 .hide{display:none!important}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
-.tag{padding:2px 8px;border-radius:6px;background:#0b1220;border:1px solid var(--line);font-size:12px}
-.tag.red{border-color:var(--red);color:#fecaca}.tag.amber{border-color:var(--amber);color:#fde68a}.tag.green{border-color:var(--green);color:#bbf7d0}
+.tag{
+  padding:3px 9px;border-radius:6px;background:var(--card-tint);
+  border:1px solid var(--line);font-size:12px;font-weight:600;color:var(--text);
+}
+.tag.red{background:var(--red-soft);border-color:#fca5a5;color:var(--red)}
+.tag.amber{background:var(--yellow-soft);border-color:var(--yellow);color:var(--yellow-text)}
+.tag.green{background:var(--green-soft);border-color:#86efac;color:var(--green-dark)}
+.tag.blue{background:var(--blue-soft);border-color:#7dd3fc;color:var(--blue-dark)}
+
 .taps{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
-.wa{background:#0b141a;border-radius:10px;padding:10px;margin-top:8px}
-.wa-head{font-size:12px;color:#8696a0;margin-bottom:6px}
-.bubble{background:#005c4b;color:#e9edef;border-radius:8px 8px 8px 0;padding:8px 10px;max-width:100%;white-space:pre-wrap}
-.bubble small{display:block;text-align:right;color:#8696a0;margin-top:4px}
-.yn{display:flex;gap:8px;margin-top:8px}
-.yn button{flex:1;font-weight:700}
-.yes{background:#14532d}.no{background:#7f1d1d}
-.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-weight:700;font-size:12px;background:#4c1d95;color:#ddd6fe;border:1px solid #7c3aed}
+.taps button{flex:1;min-width:110px;padding:9px 10px}
+.taps button.selected{
+  background:var(--blue);color:#fff;border-color:var(--blue-dark);
+  box-shadow:0 0 0 2px rgba(2,132,199,.25);
+}
+
+.wa{
+  background:var(--wa-bg);border:1px solid var(--wa-border);border-radius:12px;
+  padding:12px;margin-top:10px;
+}
+.wa-head{font-size:12px;font-weight:700;color:var(--green);margin-bottom:6px;display:flex;justify-content:space-between}
+.bubble{
+  background:var(--wa-bubble);color:var(--text);border:1px solid var(--wa-border);
+  border-radius:2px 10px 10px 10px;padding:10px 12px;max-width:100%;
+  white-space:pre-wrap;box-shadow:0 1px 2px rgba(0,0,0,.04);
+}
+.bubble small{display:block;text-align:right;color:var(--muted);margin-top:6px;font-size:11px}
+.yn{display:flex;gap:10px;margin-top:10px}
+.yn button{flex:1;font-weight:700;padding:11px 12px;font-size:14px}
+.yes{background:var(--green);color:#fff;border-color:var(--green-dark)}
+.yes:hover:not(:disabled){background:var(--green-dark)}
+.no{background:var(--yellow-soft);color:var(--yellow-text);border-color:var(--yellow)}
+.no:hover:not(:disabled){background:#fef08a}
+
+.badge{
+  display:inline-block;padding:2px 8px;border-radius:6px;font-weight:700;font-size:11px;
+  background:var(--yellow-soft);color:var(--yellow-text);border:1px solid var(--yellow);
+}
 ul{margin:6px 0;padding-left:18px}
-li{margin:2px 0}
-.list li{list-style:none;margin-left:-18px;padding:4px 0;border-bottom:1px dashed var(--line)}
-.toast{position:fixed;right:16px;bottom:16px;max-width:380px;background:#0b1220;border:1px solid var(--line);border-left:4px solid var(--blue);padding:10px 14px;border-radius:8px;z-index:9}
-.toast.err{border-left-color:var(--red)}
-.foot{padding:4px 16px 20px;color:var(--muted);font-size:12px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}
+li{margin:3px 0}
+.list li{list-style:none;margin-left:-18px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.list li:last-child{border-bottom:0}
+
+.toast{
+  position:fixed;right:18px;bottom:18px;max-width:380px;background:var(--card);color:var(--text);
+  border:1px solid var(--line-strong);border-left:5px solid var(--blue);
+  padding:11px 14px;border-radius:10px;z-index:30;box-shadow:0 8px 24px rgba(15,41,30,.25);
+  font-weight:500;
+}
+.toast.err{border-left-color:var(--red);background:var(--red-soft)}
+.foot{padding:6px 18px 22px;color:var(--muted);font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
 </style>
 </head>
 <body>
 <header>
-  <h1>DriftSense</h1>
-  <label class="muted">API <input id="api" size="30"></label>
-  <button id="connect">Connect</button>
-  <label class="muted">Machine <input id="mid" value="loom_03" size="10"></label>
-  <label class="muted">Language
-    <select id="lang">
-      <option value="en">English</option>
-      <option value="ta">தமிழ்</option>
-      <option value="kn">ಕನ್ನಡ</option>
-      <option value="hi">हिन्दी</option>
-    </select>
-  </label>
-  <span id="online" class="pill">connecting...</span>
-  <span id="lyzr" class="pill">Lyzr: ?</span>
+  <div class="brand">
+    <div class="brand-mark">DS</div>
+    <div>
+      <h1>DriftSense</h1>
+      <div class="sub">Offline-first industrial machine monitor</div>
+    </div>
+  </div>
+  <div class="controls">
+    <label class="muted">Machine
+      <input id="mid" value="loom_03" size="9" list="machineList" aria-label="Machine ID">
+      <datalist id="machineList">
+        <option value="loom_03"></option>
+        <option value="loom_01"></option>
+        <option value="mill_01"></option>
+        <option value="pump_02"></option>
+      </datalist>
+    </label>
+    <label class="muted">Language
+      <select id="lang" aria-label="Advisory Language">
+        <option value="en">English</option>
+        <option value="ta">தமிழ்</option>
+        <option value="kn">ಕನ್ನಡ</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+    </label>
+    <div class="segmented" role="group" aria-label="Dashboard View Mode">
+      <button type="button" id="viewAll" class="active">All Panels</button>
+      <button type="button" id="viewOp">Shop Floor</button>
+    </div>
+    <button type="button" id="themeBtn" class="ghost" aria-label="Toggle Light or Dark Theme">&#9788; Light</button>
+    <button type="button" id="toggleApi" class="ghost">API</button>
+    <span id="online" class="pill info">connecting...</span>
+    <span id="lyzr" class="pill">Lyzr: ?</span>
+  </div>
 </header>
+
+<div id="apiBar" class="api-bar hide">
+  <label>Backend API URL <input id="api" size="34"></label>
+  <button type="button" id="connect" class="primary">Connect</button>
+  <span class="muted">Changes are saved locally in your browser.</span>
+</div>
+
+<section class="stepper" aria-label="Incident workflow progress">
+  <div class="step active" id="st-1"><span class="num">1</span><span>Monitor &amp; Detect</span></div>
+  <div class="step" id="st-2"><span class="num">2</span><span>Worker Check-in</span></div>
+  <div class="step" id="st-3"><span class="num">3</span><span>Owner Approval</span></div>
+  <div class="step" id="st-4"><span class="num">4</span><span>Repair &amp; Rebaseline</span></div>
+</section>
 
 <main>
   <section class="card c4">
-    <h2>Machine status (backend rules)</h2>
+    <div class="card-head">
+      <h2>Machine status</h2>
+      <span class="tag blue" id="tierRuleBadge">backend rules</span>
+    </div>
     <div class="light-row">
-      <div class="light g" id="l-green"></div>
-      <div class="light a" id="l-amber"></div>
-      <div class="light r" id="l-red"></div>
-      <div><div class="big" id="tier">-</div><div class="muted" id="devtier">device: -</div></div>
+      <div class="light g" id="l-green" title="Green: Normal"></div>
+      <div class="light a" id="l-amber" title="Amber: Watch"></div>
+      <div class="light r" id="l-red" title="Red: Incident"></div>
+      <div>
+        <div class="big" id="tier">-</div>
+        <div class="muted" id="devtier">device: -</div>
+      </div>
     </div>
     <div class="kv" id="metrics"></div>
     <div class="banner hide" id="rebase">
       Repair closed: node must reset baseline and recalibrate.
-      <div class="row"><button id="ackRebase">Node recalibrated (acknowledge)</button></div>
+      <div class="row"><button type="button" id="ackRebase" class="warn-btn">Node recalibrated (acknowledge)</button></div>
     </div>
   </section>
 
   <section class="card c8">
-    <h2>Anomaly error and drift rate</h2>
-    <div class="chartbox"><canvas id="chart"></canvas></div>
-    <div class="muted" id="chartMsg">Red dots = packets counted as wear hits by the backend rule engine.</div>
+    <div class="card-head">
+      <h2>Anomaly error &amp; drift rate</h2>
+      <span class="muted" style="font-size:12px">Last 60 packets</span>
+    </div>
+    <div class="chartbox" id="chartWrap"><canvas id="chart"></canvas></div>
+    <div class="muted" id="chartMsg" style="margin-top:6px;font-size:12px">Red dots = packets counted as wear hits by the backend rule engine. Dashed line = drift_rate 0 guard.</div>
   </section>
 
   <section class="card c6">
-    <h2>Incident</h2>
+    <div class="card-head">
+      <h2>Incident &amp; Owner Advisory</h2>
+      <span class="tag green">No auto-stop</span>
+    </div>
     <div id="noInc" class="muted">No active incident. Worker taps can never create one.</div>
     <div id="incBox" class="hide">
       <div class="tags" id="incTags"></div>
       <div class="muted" id="evidence"></div>
-      <div class="muted" style="margin-top:8px">Worker check-in (adjusts confidence only):</div>
+      <div class="muted" style="margin-top:10px;font-weight:600">Worker check-in (adjusts confidence only):</div>
       <div class="taps">
-        <button data-tap="1">1 &middot; Louder</button>
-        <button data-tap="2">2 &middot; Same</button>
-        <button data-tap="3">3 &middot; Burning smell</button>
+        <button type="button" data-tap="1">1 &middot; Louder</button>
+        <button type="button" data-tap="2">2 &middot; Same</button>
+        <button type="button" data-tap="3">3 &middot; Burning smell</button>
       </div>
       <div class="wa">
-        <div class="wa-head">WhatsApp &middot; DriftSense advisory to owner</div>
-        <div class="bubble"><span id="cardText">Waiting for Agent 1...</span><small id="cardSrc"></small></div>
-        <div style="margin-top:6px"><button id="speak" type="button">&#128266; Listen to advisory</button> <span class="muted" id="speakNote"></span></div>
-        <div class="yn">
-          <button class="yes" data-approve="1">YES - book repair</button>
-          <button class="no" data-approve="0">NO - keep running</button>
+        <div class="wa-head"><span>WhatsApp &middot; DriftSense advisory to owner</span><span id="cardSrc"></span></div>
+        <div class="bubble"><span id="cardText">Waiting for Agent 1...</span></div>
+        <div class="row">
+          <button id="speak" type="button">&#128266; Listen to advisory</button>
+          <span class="muted" id="speakNote" style="font-size:12px"></span>
         </div>
-        <div class="muted" id="ownerState" style="margin-top:6px"></div>
+        <div class="yn">
+          <button type="button" class="yes" data-approve="1">YES - book repair</button>
+          <button type="button" class="no" data-approve="0">NO - keep running</button>
+        </div>
+        <div class="muted" id="ownerState" style="margin-top:8px;font-size:12px"></div>
       </div>
     </div>
   </section>
 
   <section class="card c6">
-    <h2>Agent 2 &middot; repair prep <span class="badge">SIMULATED</span></h2>
+    <div class="card-head">
+      <h2>Agent 2 &middot; repair prep</h2>
+      <span class="badge">SIMULATED</span>
+    </div>
     <div id="a2" class="muted">Runs only after the owner approves with YES. The machine is never auto-stopped.</div>
   </section>
 
-  <section class="card c4">
-    <h2>Rejected events (never counted as wear)</h2>
+  <section class="card c4 dev-only">
+    <div class="card-head">
+      <h2>Rejected events</h2>
+      <span class="muted" style="font-size:12px">never counted as wear</span>
+    </div>
     <ul class="list" id="rejected"><li class="muted">none</li></ul>
   </section>
 
   <section class="card c4">
-    <h2>Idle windows (repair slots)</h2>
+    <div class="card-head">
+      <h2>Idle windows</h2>
+      <span class="tag green">repair slots</span>
+    </div>
     <ul class="list" id="idle"><li class="muted">none</li></ul>
   </section>
 
   <section class="card c4">
-    <h2>Close ticket (mechanic)</h2>
-    <div class="row">
-      <select id="label">
+    <div class="card-head">
+      <h2>Close ticket (mechanic)</h2>
+    </div>
+    <div class="row" style="margin-top:0">
+      <select id="label" aria-label="Mechanic fault label">
         <option value="bearing_worn">bearing_worn</option>
         <option value="belt_loose">belt_loose</option>
         <option value="misalignment">misalignment</option>
         <option value="nothing_found">nothing_found</option>
       </select>
-      <button id="close">Close ticket</button>
+      <button type="button" id="close" class="primary">Close ticket</button>
     </div>
-    <label class="muted"><input type="checkbox" id="manual"> manual ticket (no incident)</label>
-    <div class="muted" id="closeHint" style="margin-top:6px"></div>
-    <div class="muted" id="tickets" style="margin-top:6px"></div>
-    <h2 style="margin-top:14px">Demo controls</h2>
-    <div class="row">
-      <button id="reset">Reset machine</button>
-      <button id="seed">Seed synthetic baseline</button>
+    <label class="muted" style="display:inline-flex;gap:6px;align-items:center;margin-top:8px">
+      <input type="checkbox" id="manual"> manual ticket (no incident)
+    </label>
+    <div class="muted" id="closeHint" style="margin-top:6px;font-size:12px"></div>
+    <div class="muted" id="tickets" style="margin-top:4px;font-size:12px"></div>
+
+    <div class="dev-only" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)">
+      <h2 style="margin-bottom:8px">Demo controls</h2>
+      <div class="row" style="margin-top:0">
+        <button type="button" id="reset" class="ghost">Reset machine</button>
+        <button type="button" id="seed">Seed synthetic baseline</button>
+      </div>
+      <div class="row">
+        <button type="button" id="play" class="warn-btn" style="width:100%">&#9654; Play scripted demo (simulated)</button>
+      </div>
+      <div class="muted" id="demoState" style="margin-top:6px;font-size:12px"></div>
     </div>
-    <div class="row">
-      <button id="play" style="font-weight:700">&#9654; Play scripted demo (simulated)</button>
-    </div>
-    <div class="muted" id="demoState" style="margin-top:6px"></div>
   </section>
 </main>
+
 <div class="foot">Urgency is decided by deterministic backend rules. LLM output is advisory text only. Agent 2 results are simulated.</div>
-<div id="toast" class="toast hide"></div>
+<div id="toast" class="toast hide" role="status" aria-live="polite"></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -179,7 +440,49 @@ let apiBase = (new URLSearchParams(location.search).get('api') || (HOSTED ? loca
 $('api').value = apiBase;
 $('lang').value = lsGet('ds_lang') || 'en';
 const mid = () => ($('mid').value.trim() || 'loom_03');
-let last = null, busy = false, toastTimer = null;
+let last = null, busy = false, toastTimer = null, resetArmTimer = null, resetArmed = false;
+
+// View mode (All Panels vs Shop Floor)
+function applyViewMode(mode){
+  const op = mode === 'op';
+  $('viewAll').classList.toggle('active', !op);
+  $('viewOp').classList.toggle('active', op);
+  document.querySelectorAll('.dev-only').forEach(el => el.classList.toggle('hide', op));
+  lsSet('ds_view', mode);
+}
+applyViewMode(lsGet('ds_view') || 'all');
+$('viewAll').onclick = () => applyViewMode('all');
+$('viewOp').onclick = () => applyViewMode('op');
+$('toggleApi').onclick = () => $('apiBar').classList.toggle('hide');
+
+// Light / Dark theme
+function applyTheme(theme){
+  const dark = theme === 'dark';
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  $('themeBtn').innerHTML = dark ? '&#9790; Dark' : '&#9788; Light';
+  lsSet('ds_theme', dark ? 'dark' : 'light');
+  if (chart){
+    const textC = dark ? '#ecfdf5' : '#0f291e';
+    const mutedC = dark ? '#94b8a8' : '#476256';
+    const gridC = dark ? 'rgba(236,253,245,.08)' : 'rgba(15,41,30,.06)';
+    const blueC = dark ? '#38bdf8' : '#0369a1';
+    const amberC = dark ? '#fbbf24' : '#b45309';
+    chart.options.scales.x.ticks.color = mutedC;
+    chart.options.scales.x.grid.color = gridC;
+    chart.options.scales.y.ticks.color = blueC;
+    chart.options.scales.y.title.color = blueC;
+    chart.options.scales.y.grid.color = gridC;
+    chart.options.scales.y1.ticks.color = amberC;
+    chart.options.scales.y1.title.color = amberC;
+    chart.options.plugins.legend.labels.color = textC;
+    chart.update('none');
+  }
+}
+applyTheme(lsGet('ds_theme') || 'light');
+$('themeBtn').onclick = () => {
+  const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+};
 
 async function api(path, opts){
   const r = await fetch(apiBase + path, opts);
@@ -202,37 +505,86 @@ function detail(r){
   return typeof d === 'string' ? d : (r.data && r.data.status) || ('HTTP ' + r.status);
 }
 
-// ---- chart ----
+// ---- chart + offline SVG fallback ----
 let chart = null;
 function initChart(){
-  if (typeof Chart === 'undefined'){ $('chartMsg').textContent = 'Chart.js failed to load (CDN needs internet).'; return; }
+  if (typeof Chart === 'undefined'){
+    $('chartMsg').textContent = 'Offline mode: showing built-in SVG sparkline (Chart.js CDN unavailable).';
+    return;
+  }
   chart = new Chart($('chart'), {
     type: 'line',
     data: { labels: [], datasets: [
-      { label: 'ae_error', data: [], borderColor: '#38bdf8', yAxisID: 'y', tension: .25, pointRadius: 2 },
-      { label: 'drift_rate', data: [], borderColor: '#f472b6', yAxisID: 'y1', tension: .25, pointRadius: 2 }
+      { label: 'ae_error', data: [], borderColor: '#0284c7', backgroundColor: 'rgba(2,132,199,.1)', yAxisID: 'y', tension: .25, pointRadius: 2 },
+      { label: 'drift_rate', data: [], borderColor: '#d97706', backgroundColor: 'rgba(217,119,6,.1)', yAxisID: 'y1', tension: .25, pointRadius: 2 },
+      { label: 'drift = 0', data: [], borderColor: '#94a3b8', borderDash: [5,5], borderWidth: 1, pointRadius: 0, yAxisID: 'y1' }
     ]},
     options: {
       animation: false, responsive: true, maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       scales: {
-        x: { ticks: { color: '#94a3b8', maxTicksLimit: 8 } },
-        y: { position: 'left', ticks: { color: '#38bdf8' }, title: { display: true, text: 'ae_error', color: '#38bdf8' } },
-        y1: { position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#f472b6' }, title: { display: true, text: 'drift_rate', color: '#f472b6' } }
+        x: { ticks: { color: '#476256', maxTicksLimit: 8 }, grid: { color: 'rgba(15,41,30,.06)' } },
+        y: { position: 'left', ticks: { color: '#0369a1' }, title: { display: true, text: 'ae_error', color: '#0369a1' }, grid: { color: 'rgba(15,41,30,.06)' } },
+        y1: { position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#b45309' }, title: { display: true, text: 'drift_rate', color: '#b45309' } }
       },
-      plugins: { legend: { labels: { color: '#e2e8f0' } } }
+      plugins: { legend: { labels: { color: '#0f291e' } } }
     }
   });
 }
+
+function renderSvgFallback(h){
+  const wrap = $('chartWrap');
+  if (!h.length){ wrap.innerHTML = '<div class="muted" style="padding:20px">Waiting for packets...</div>'; return; }
+  const W = 600, H = 220, pad = 16;
+  const poly = (vals, color) => {
+    const min = Math.min(...vals), max = Math.max(...vals), span = (max - min) || 1;
+    const pts = vals.map((v, i) => {
+      const x = pad + (i / Math.max(1, vals.length - 1)) * (W - pad * 2);
+      const y = H - pad - ((v - min) / span) * (H - pad * 2);
+      return x.toFixed(1) + ',' + y.toFixed(1);
+    }).join(' ');
+    return '<polyline fill="none" stroke="' + color + '" stroke-width="2.2" points="' + pts + '"/>';
+  };
+  wrap.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:100%;background:var(--card-tint);border:1px solid var(--line);border-radius:8px">' +
+    poly(h.map(x => Number(x.ae_error || 0)), '#0284c7') +
+    poly(h.map(x => Number(x.drift_rate || 0)), '#d97706') +
+    '</svg>';
+}
+
 function updateChart(hist){
-  if (!chart) return;
   const h = hist.slice(-60);
+  if (!chart){ renderSvgFallback(h); return; }
   chart.data.labels = h.map(x => tm(x.timestamp));
   chart.data.datasets[0].data = h.map(x => x.ae_error);
   chart.data.datasets[1].data = h.map(x => x.drift_rate);
-  chart.data.datasets[0].pointBackgroundColor = h.map(x => x.wear_hit ? '#ef4444' : '#38bdf8');
+  chart.data.datasets[2].data = h.map(() => 0);
+  chart.data.datasets[0].pointBackgroundColor = h.map(x => x.wear_hit ? '#dc2626' : '#0284c7');
   chart.data.datasets[0].pointRadius = h.map(x => x.wear_hit ? 5 : 2);
   chart.update('none');
+}
+
+function updateStepper(m){
+  const inc = m.active_incident;
+  const s1 = $('st-1'), s2 = $('st-2'), s3 = $('st-3'), s4 = $('st-4');
+  [s1, s2, s3, s4].forEach(el => el.className = 'step');
+  if (m.rebaseline_required){
+    s1.classList.add('done'); s2.classList.add('done'); s3.classList.add('done'); s4.classList.add('alert');
+    return;
+  }
+  if (!inc){
+    s1.classList.add((m.consecutive_wear_hits || 0) > 0 ? 'alert' : 'active');
+    return;
+  }
+  s1.classList.add('done');
+  const decided = inc.owner_approved !== null && inc.owner_approved !== undefined;
+  if (!decided){
+    if (inc.worker_tap){ s2.classList.add('done'); s3.classList.add('alert'); }
+    else { s2.classList.add('active'); s3.classList.add('alert'); }
+  } else if (inc.owner_approved === true){
+    s2.classList.add('done'); s3.classList.add('done'); s4.classList.add('active');
+  } else {
+    s2.classList.add('done'); s3.classList.add('done');
+  }
 }
 
 // ---- render ----
@@ -241,7 +593,7 @@ function render(m){
   const tier = m.current_tier || 'green';
   ['green','amber','red'].forEach(t => $('l-' + t).classList.toggle('on', t === tier));
   $('tier').textContent = tier;
-  $('tier').style.color = 'var(--' + tier + ')';
+  $('tier').style.color = tier === 'amber' ? 'var(--amber)' : 'var(--' + tier + ')';
   $('devtier').textContent = 'device says: ' + (m.device_tier || '-');
 
   const hist = m.history || [];
@@ -255,6 +607,7 @@ function render(m){
     : '<span class="muted">No packets yet. Run the simulator or press Seed.</span>';
   $('rebase').classList.toggle('hide', !m.rebaseline_required);
   updateChart(hist);
+  updateStepper(m);
 
   renderIncident(m);
   renderAgent2(m);
@@ -275,9 +628,11 @@ function render(m){
   const ct = m.closed_tickets || [];
   $('tickets').textContent = 'Closed tickets (weak labels): ' + ct.length + (ct.length ? ' - last: ' + ct[ct.length - 1].label : '');
   const inc = m.active_incident;
+  const canClose = inc ? (inc.owner_approved === true) : $('manual').checked;
+  $('close').disabled = !canClose;
   $('closeHint').textContent = inc
-    ? (inc.owner_approved === true ? 'Owner approved. Mechanic can close the ticket.' : 'Owner has not approved yet: closing will be refused.')
-    : 'No active incident: tick "manual ticket" to log one anyway.';
+    ? (inc.owner_approved === true ? 'Owner approved. Mechanic can close the ticket.' : 'Owner has not approved yet: closing is locked.')
+    : ($('manual').checked ? 'Manual ticket enabled.' : 'No active incident: tick "manual ticket" to log one anyway.');
 }
 
 function renderIncident(m){
@@ -287,7 +642,7 @@ function renderIncident(m){
   if (!inc) return;
   $('incTags').innerHTML =
     '<span class="tag ' + esc(inc.tier) + '">tier: ' + esc(inc.tier) + '</span>' +
-    '<span class="tag">confidence: ' + esc(inc.confidence) + '</span>' +
+    '<span class="tag blue">confidence: ' + esc(inc.confidence) + '</span>' +
     '<span class="tag">worker: ' + esc(inc.worker_tap || 'no tap yet') + '</span>' +
     '<span class="tag">opened ' + esc(tm(inc.opened_at)) + '</span>';
   const ev = inc.evidence || {};
@@ -302,10 +657,15 @@ function renderIncident(m){
   $('cardSrc').textContent = src;
 
   const decided = inc.owner_approved !== null && inc.owner_approved !== undefined;
-  document.querySelectorAll('[data-tap]').forEach(b => b.disabled = decided);
+  const tapMap = {'1':'louder', '2':'same', '3':'burning_smell'};
+  document.querySelectorAll('[data-tap]').forEach(b => {
+    b.disabled = decided;
+    const val = String(inc.worker_tap || '').toLowerCase();
+    b.classList.toggle('selected', val === b.dataset.tap || val === tapMap[b.dataset.tap]);
+  });
   document.querySelectorAll('[data-approve]').forEach(b => b.disabled = decided);
   $('ownerState').textContent = decided
-    ? 'Owner replied YES. Agent 2 plan below. Machine was not stopped.'
+    ? (inc.owner_approved ? 'Owner replied YES. Agent 2 plan below. Machine was not stopped.' : 'Owner replied NO. Machine keeps running.')
     : 'Awaiting owner reply. The machine keeps running until the owner decides.';
 }
 
@@ -324,7 +684,7 @@ function renderAgent2(m){
   const t = a2.ticket || {};
   $('a2').className = '';
   $('a2').innerHTML =
-    '<div class="tags"><span class="tag">source: ' + esc(a2.source) + '</span><span class="tag">mode: ' + esc(a2.mode) + '</span>' +
+    '<div class="tags"><span class="tag blue">source: ' + esc(a2.source) + '</span><span class="tag">mode: ' + esc(a2.mode) + '</span>' +
     (a2.error ? '<span class="tag amber">' + esc(a2.error) + '</span>' : '') + '<span class="muted">' + esc(tag) + '</span></div>' +
     '<div><b>Repair slot:</b> ' + esc(a2.slot_local || 'next discovered idle window') + '</div>' +
     '<div><b>Part:</b> ' + esc(a2.part_sku) + ' - ' + esc(a2.part_description) +
@@ -340,7 +700,7 @@ function setOnline(ok){
   p.className = 'pill ' + (ok ? 'ok' : 'bad');
 }
 async function poll(){
-  if (busy) return;
+  if (busy || document.hidden) return;
   busy = true;
   try {
     const s = await api('/status?machine_id=' + encodeURIComponent(mid()));
@@ -351,7 +711,7 @@ async function poll(){
       const u = await api('/lyzr/usage');
       const p = $('lyzr');
       if (u.ok && u.data){
-        p.textContent = (u.data.dry_run ? 'Lyzr: DRY RUN' : 'Lyzr: LIVE') + ' - credits used ' + u.data.live_calls_used + '/' + u.data.cap;
+        p.textContent = (u.data.dry_run ? 'Lyzr: DRY RUN' : 'Lyzr: LIVE') + ' · ' + u.data.live_calls_used + '/' + u.data.cap;
         p.className = 'pill ' + (u.data.dry_run ? 'ok' : 'warn');
       }
     } catch(e){}
@@ -359,7 +719,7 @@ async function poll(){
       const ds = await api('/demo/state');
       if (ds.ok && ds.data){
         const d = ds.data;
-        $('demoState').textContent = d.running ? ('Demo ' + d.done + '/' + d.total + ': ' + d.phase + (d.waiting ? '  <- your turn' : '')) : (d.phase || '');
+        $('demoState').textContent = d.running ? ('Demo ' + d.done + '/' + d.total + ': ' + d.phase + (d.waiting ? ' <- your turn' : '')) : (d.phase || '');
         $('play').disabled = !!d.running;
       }
     } catch(e){}
@@ -386,17 +746,45 @@ document.addEventListener('click', ev => {
 $('close').onclick = () => act(
   post('/ticket/close' + ($('manual').checked ? '?manual=true' : ''), { machine_id: mid(), mechanic_label: $('label').value }),
   'Ticket closed: weak label saved, baseline reset required');
+$('manual').onchange = () => { if (last) render(last); };
 $('ackRebase').onclick = () => act(post('/device/ack_rebaseline?machine_id=' + encodeURIComponent(mid())), 'Baseline acknowledged');
-$('reset').onclick = () => act(post('/demo/reset?machine_id=' + encodeURIComponent(mid())), 'Machine reset');
+
+$('reset').onclick = () => {
+  if (!resetArmed){
+    resetArmed = true;
+    $('reset').textContent = 'Confirm reset?';
+    $('reset').className = 'danger-confirm';
+    clearTimeout(resetArmTimer);
+    resetArmTimer = setTimeout(() => {
+      resetArmed = false;
+      $('reset').textContent = 'Reset machine';
+      $('reset').className = 'ghost';
+    }, 4000);
+    return;
+  }
+  resetArmed = false;
+  clearTimeout(resetArmTimer);
+  $('reset').textContent = 'Reset machine';
+  $('reset').className = 'ghost';
+  act(post('/demo/reset?machine_id=' + encodeURIComponent(mid())), 'Machine reset');
+};
+
 $('play').onclick = () => act(post('/demo/play?machine_id=' + encodeURIComponent(mid())), 'Demo started: watch the lights, then tap, approve YES, close ticket');
 $('seed').onclick = () => act(post('/demo/seed?machine_id=' + encodeURIComponent(mid())), 'Seeded synthetic healthy baseline');
 $('connect').onclick = () => { apiBase = $('api').value.trim().replace(/\/$/, ''); lsSet('ds_api', apiBase); poll(); };
 
-// Voice-over: browser text-to-speech (no server, no credits). Voice availability depends on the device.
+// Voice-over: browser text-to-speech (no server, no credits).
 const VOICE_LANG = {en:'en-IN', ta:'ta-IN', kn:'kn-IN', hi:'hi-IN'};
+function resetSpeakBtn(){ $('speak').innerHTML = '&#128266; Listen to advisory'; }
 function speakCard(){
   const note = $('speakNote');
   if (!('speechSynthesis' in window)) { note.textContent = 'Voice not supported in this browser'; return; }
+  if (speechSynthesis.speaking){
+    speechSynthesis.cancel();
+    resetSpeakBtn();
+    note.textContent = 'Stopped';
+    return;
+  }
   const text = $('cardText').textContent;
   if (!text || text.startsWith('Waiting')) { note.textContent = 'No advisory yet'; return; }
   const code = VOICE_LANG[$('lang').value] || 'en-IN';
@@ -406,15 +794,21 @@ function speakCard(){
   const v = speechSynthesis.getVoices();
   const pick = v.find(x => x.lang === code) || v.find(x => x.lang.toLowerCase().startsWith(base));
   if (pick) { u.voice = pick; note.textContent = 'Voice: ' + pick.name; }
-  else { note.textContent = 'No ' + code + ' voice on this device; using default (install a ' + base + ' voice for best result)'; }
-  speechSynthesis.cancel(); speechSynthesis.speak(u);
+  else { note.textContent = 'No ' + code + ' voice on this device; using default'; }
+  $('speak').textContent = 'Stop audio';
+  u.onend = resetSpeakBtn;
+  u.onerror = resetSpeakBtn;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
 }
 $('speak').onclick = speakCard;
 if ('speechSynthesis' in window) speechSynthesis.getVoices();
 $('lang').onchange = () => { lsSet('ds_lang', $('lang').value); if (last) renderIncident(last); };
 $('mid').onchange = () => { if (chart){ chart.data.labels = []; chart.data.datasets.forEach(d => d.data = []); chart.update('none'); } poll(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 
 initChart();
+applyTheme(lsGet('ds_theme') || 'light');
 poll();
 setInterval(poll, 2000);
 </script>
