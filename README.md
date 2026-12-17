@@ -1,5 +1,8 @@
 # DriftSense
 
+
+# For Users trying the Dashboard change the default "loom_03" to "loom_04" to see our machine test results"
+
 Offline-first condition monitor for Indian SME machines (powerlooms, flour mills, pumps): an ESP32 node (ADXL345 vibration, SCT-013 current, DS18B20 temperature) computes features and an autoencoder score on the device; a FastAPI backend applies **deterministic** urgency rules; two Lyzr agents only write advisory text. LLMs never diagnose a fault or stop a machine.
 
 ```mermaid
